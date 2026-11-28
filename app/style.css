@@ -147,6 +147,15 @@ a { color: var(--teal); }
 .amount-in { color: var(--green); }
 
 .goal-mini { margin-bottom: 8px; }
+.networth-line { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.amount-debt { color: var(--red); }
+.summary-total { border-top: 2px solid var(--line); font-size: 15px; }
+.move-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; font-size: 14px; }
+.move-form input { width: 72px; }
+.move-form select { width: auto; }
+.move-hint { color: var(--muted); font-size: 13px; }
+.reports-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
+.reports-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 14px; }
 .grid-sub .budget-head { font-size: 13px; }
 .grid-sub .budget-head span:last-child { white-space: nowrap; }
 .grid-sub .bill-row { font-size: 13px; padding: 5px 0; }
@@ -185,7 +194,7 @@ input, select {
 .form-actions { display: flex; gap: 8px; margin-top: 4px; }
 .form-note { font-size: 13px; color: var(--muted); margin-top: 8px; }
 
-.planner-top { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 14px; }
+.planner-top { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 10px; }
 .share-bar { display: flex; height: 20px; border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
 .share-seg { height: 100%; }
 .split-legend { list-style: none; margin: 0; padding: 0; }
@@ -197,7 +206,7 @@ input, select {
 .planner-row {
   display: grid; grid-template-columns: 190px 1fr 110px 150px;
   gap: 14px; align-items: center;
-  padding: 5px 0; border-bottom: 1px solid #f0e9db;
+  padding: 4px 0; border-bottom: 1px solid #f0e9db;
 }
 .planner-row:last-child { border-bottom: none; }
 .planner-name { display: flex; gap: 7px; align-items: center; }
@@ -229,7 +238,7 @@ input, select {
   .content { padding: 16px; }
   .page-head { flex-direction: column; align-items: flex-start; }
   .kpi-row { grid-template-columns: 1fr 1fr; }
-  .grid-main, .grid-sub, .tx-layout, .planner-top, .goals-grid { grid-template-columns: 1fr; }
+  .grid-main, .grid-sub, .tx-layout, .planner-top, .goals-grid, .reports-top, .reports-grid { grid-template-columns: 1fr; }
   .planner-row { grid-template-columns: 1fr 1fr; }
   .tx-table th:nth-child(4), .tx-table td:nth-child(4) { display: none; }
   h1 { font-size: 25px; }

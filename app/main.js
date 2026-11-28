@@ -1,13 +1,14 @@
 // Hearthbook entry point: holds the household state, routes between the
 // four pages, and wires every control the pages render.
 import { categories, seedTransactions, seedGoals, seedBills } from "./data.js";
-import { renderDashboard, renderTransactions, renderPlanner, renderGoals } from "./views.js";
+import { renderDashboard, renderTransactions, renderPlanner, renderGoals, renderReports } from "./views.js";
 
 const routes = {
   dashboard: renderDashboard,
   transactions: renderTransactions,
   planner: renderPlanner,
   goals: renderGoals,
+  reports: renderReports,
 };
 
 const shot = new URLSearchParams(location.search).get("shot");
@@ -120,6 +121,20 @@ function wirePlanner() {
       saveState();
       render();
     });
+  });
+  document.getElementById("move-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const amount = Math.max(Math.round(Number(form.get("amount")) || 0), 0);
+    const from = form.get("from");
+    const to = form.get("to");
+    if (amount > 0 && from !== to) {
+      const moved = Math.min(amount, state.budgets[from]);
+      state.budgets[from] -= moved;
+      state.budgets[to] += moved;
+    }
+    saveState();
+    render();
   });
 }
 

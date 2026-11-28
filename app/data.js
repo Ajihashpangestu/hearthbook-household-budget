@@ -95,3 +95,20 @@ export const lastMonthByCategory = {
   housing: 1550, groceries: 612, dining: 186, transport: 248, utilities: 298,
   health: 96, kids: 172, fun: 121, subs: 52, shopping: 204,
 };
+
+// Account balances at 28 November, for the net-worth report.
+export const balances = [
+  { account: "Checking", amount: 4210.55 },
+  { account: "Savings", amount: 9860.2 },
+  { account: "Credit card", amount: -612.4 },
+];
+
+// The household's one debt: a credit-card balance being paid down monthly.
+export const debt = {
+  label: "Credit card payoff",
+  balance: 612.4,
+  startingBalance: 1840,
+  apr: 19.9,
+  monthlyPayment: 150,
+  payoffDate: "2027-03-31",
+};

@@ -1,6 +1,6 @@
 // One render function per page. Each takes the household state and returns
 // the page markup; main.js wires the buttons and forms after rendering.
-import { household, categories, accounts, cashflow, lastMonthByCategory } from "./data.js";
+import { household, categories, accounts, cashflow, lastMonthByCategory, balances, debt } from "./data.js";
 import { money, donutChart, budgetBar, progressBar, cashflowChart, shareBar } from "./charts.js";
 
 export function categoryOf(id) {
@@ -129,6 +129,7 @@ export function renderDashboard(state) {
     <article class="card">
       <h2>Savings goals</h2>
       ${state.goals.map((g) => `<div class="goal-mini"><div class="budget-head"><span>${g.label}</span><span>${money(g.saved)} <em>/ ${money(g.target)}</em></span></div>${progressBar(g.saved, g.target, "#0f4c4c")}</div>`).join("")}
+      <p class="networth-line">Net worth <strong>${money(balances.reduce((sum, b) => sum + b.amount, 0))}</strong> · card debt ${money(debt.balance)}, clear by ${formatDate(debt.payoffDate)}</p>
       <a class="card-link" href="#/goals">Top up a goal</a>
     </article>
     <article class="card">
@@ -251,7 +252,16 @@ export function renderPlanner(state) {
   </section>
   <article class="card">
     <h2>Category budgets</h2>
-    <p class="form-note">Change any budget and the bars, totals and dashboard update straight away.</p>
+    <form id="move-form" class="move-form">
+      <span>Move money:</span>
+      <input type="number" min="1" step="1" value="25" name="amount" aria-label="Amount to move">
+      <span>from</span>
+      <select name="from" aria-label="Move from category">${categories.map((c) => `<option value="${c.id}"${c.id === "shopping" ? " selected" : ""}>${c.label}</option>`).join("")}</select>
+      <span>to</span>
+      <select name="to" aria-label="Move to category">${categories.map((c) => `<option value="${c.id}"${c.id === "utilities" ? " selected" : ""}>${c.label}</option>`).join("")}</select>
+      <button class="btn btn-small btn-primary" type="submit">Move</button>
+      <span class="move-hint">Cover an over-budget category from one with room to spare.</span>
+    </form>
     ${categories.map((c) => {
       const budget = state.budgets[c.id];
       const pct = Math.round((spent[c.id] / budget) * 100);
@@ -304,4 +314,60 @@ export function renderGoals(state) {
       </tbody>
     </table>
   </article>`;
+}
+
+export function renderReports(state) {
+  const spent = spentByCategory(state.transactions);
+  const totals = monthTotals(state.transactions);
+  const months = [...cashflow, { month: "Nov*", income: Math.round(totals.income), spending: Math.round(totals.spending) }];
+  const netWorth = balances.reduce((sum, b) => sum + b.amount, 0);
+  const debtPaid = debt.startingBalance - debt.balance;
+  const debtPct = Math.round((debtPaid / debt.startingBalance) * 100);
+  const changes = categories
+    .map((c) => ({ ...c, now: spent[c.id], before: lastMonthByCategory[c.id], delta: spent[c.id] - lastMonthByCategory[c.id] }))
+    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+
+  return `
+  <section class="reports-top">
+    <article class="card">
+      <h2>Accounts & net worth</h2>
+      ${balances.map((b) => `<div class="summary-row"><span>${b.account}</span><strong class="${b.amount < 0 ? "amount-debt" : ""}">${money(b.amount)}</strong></div>`).join("")}
+      <div class="summary-row summary-total"><span>Net worth</span><strong>${money(netWorth)}</strong></div>
+      <p class="form-note">Balances at 28 November 2026. Savings goals are held inside the Savings balance.</p>
+    </article>
+    <article class="card">
+      <h2>${debt.label}</h2>
+      <strong class="goal-pct">${debtPct}% paid</strong>
+      ${progressBar(debtPaid, debt.startingBalance, "#d96f4e")}
+      <div class="summary-row"><span>Balance left</span><strong>${money(debt.balance)}</strong></div>
+      <div class="summary-row"><span>Monthly payment</span><strong>${money(debt.monthlyPayment)}</strong></div>
+      <div class="summary-row"><span>Card APR</span><strong>${debt.apr}%</strong></div>
+      <p class="form-note">At ${money(debt.monthlyPayment)} a month the card clears by ${formatDate(debt.payoffDate)}, interest included.</p>
+    </article>
+    <article class="card">
+      <h2>Six-month savings record</h2>
+      ${months.map((m) => `<div class="summary-row"><span>${m.month}</span><strong>${money(m.income - m.spending)} saved · ${Math.round(((m.income - m.spending) / m.income) * 100)}%</strong></div>`).join("")}
+      <p class="form-note">*November so far, computed from the transaction list.</p>
+    </article>
+  </section>
+  <section class="reports-grid">
+    <article class="card">
+      <h2>Month by month</h2>
+      <table class="tx-table">
+        <thead><tr><th>Month</th><th class="num">Income</th><th class="num">Spending</th><th class="num">Saved</th></tr></thead>
+        <tbody>
+        ${months.map((m) => `<tr><td>${m.month}</td><td class="num">${money(m.income)}</td><td class="num">${money(m.spending)}</td><td class="num amount-in">${money(m.income - m.spending)}</td></tr>`).join("")}
+        </tbody>
+      </table>
+    </article>
+    <article class="card">
+      <h2>November vs October, by category</h2>
+      <table class="tx-table">
+        <thead><tr><th>Category</th><th class="num">October</th><th class="num">November</th><th class="num">Change</th></tr></thead>
+        <tbody>
+        ${changes.map((c) => `<tr><td><span class="dot" style="background:${c.color}"></span>${c.label}</td><td class="num">${money(c.before)}</td><td class="num">${money(c.now)}</td><td class="num ${c.delta > 0 ? "amount-debt" : "amount-in"}">${c.delta >= 0 ? "+" : "-"}${money(Math.abs(c.delta))}</td></tr>`).join("")}
+        </tbody>
+      </table>
+    </article>
+  </section>`;
 }
