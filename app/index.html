@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearthbook — Household Budget</title>
+<meta name="description" content="Hearthbook keeps a household budget in one place: income, spending, category budgets, savings goals and bills, all from its own files.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="#/dashboard">
+      <span class="brand-mark" aria-hidden="true">H</span>
+      <span class="brand-text">Hearthbook<small>Household budget</small></span>
+    </a>
+    <nav class="nav" aria-label="Pages">
+      <a class="nav-link" data-route="dashboard" href="#/dashboard">Dashboard</a>
+      <a class="nav-link" data-route="transactions" href="#/transactions">Transactions</a>
+      <a class="nav-link" data-route="planner" href="#/planner">Budget planner</a>
+      <a class="nav-link" data-route="goals" href="#/goals">Goals &amp; bills</a>
+    </nav>
+    <section class="household-card">
+      <h2>The Hartley Household</h2>
+      <ul>
+        <li><strong>Maya</strong><span>Teacher · salary on the 1st</span></li>
+        <li><strong>Daniel</strong><span>Freelance designer · invoices</span></li>
+        <li><strong>Leo &amp; June</strong><span>Kids, 9 and 6</span></li>
+      </ul>
+      <p>November 2026 · Checking, Savings, Credit card</p>
+    </section>
+  </aside>
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1 id="page-title">November 2026</h1>
+        <p>Income, spending, budgets and goals for the whole household.</p>
+      </div>
+      <div class="head-actions">
+        <a class="btn" href="#/transactions">Add income</a>
+        <a class="btn btn-primary" href="#/transactions">Add expense</a>
+      </div>
+    </header>
+    <div id="page"></div>
+    <footer class="page-foot">
+      <p>Hearthbook runs entirely from its own files — your figures stay on this device. Sample household shown; every control edits the real numbers.</p>
+    </footer>
+  </main>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
