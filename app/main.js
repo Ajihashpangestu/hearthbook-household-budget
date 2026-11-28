@@ -21,6 +21,7 @@ function freshState() {
     bills: structuredClone(seedBills),
     filters: { q: "", cat: "all", type: "all" },
     editingId: null,
+    whatIf: { category: "dining", cut: 25 },
   };
 }
 
@@ -45,6 +46,7 @@ function saveState() {
       budgets: state.budgets,
       goals: state.goals,
       bills: state.bills,
+      whatIf: state.whatIf,
     }));
   } catch {
     // See loadState: storage is a convenience, never a requirement.
@@ -133,6 +135,16 @@ function wirePlanner() {
       state.budgets[from] -= moved;
       state.budgets[to] += moved;
     }
+    saveState();
+    render();
+  });
+  document.getElementById("whatif-cat").addEventListener("change", (e) => {
+    state.whatIf.category = e.target.value;
+    saveState();
+    render();
+  });
+  document.getElementById("whatif-cut").addEventListener("change", (e) => {
+    state.whatIf.cut = Number(e.target.value);
     saveState();
     render();
   });

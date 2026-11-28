@@ -79,6 +79,46 @@ function buildInsights(state) {
   return insights.slice(0, 4);
 }
 
+function decemberCalendar(state, full) {
+  const dueByDay = {};
+  for (const b of state.bills) {
+    if (b.due.startsWith("2026-12-")) dueByDay[Number(b.due.slice(8))] = b;
+  }
+  const heads = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+    .map((d) => `<span class="cal-head">${d}</span>`).join("");
+  const blanks = `<span class="cal-day cal-blank"></span>`;
+  const days = Array.from({ length: 31 }, (_, i) => i + 1).map((day) => {
+    const bill = dueByDay[day];
+    if (!bill) return `<span class="cal-day">${day}</span>`;
+    const cls = bill.paid ? "cal-day cal-paid" : "cal-day cal-due";
+    const detail = full
+      ? `<span class="cal-amt">${bill.label.split(" — ")[0]} ${money(bill.amount)}</span>`
+      : `<span class="cal-amt">${money(bill.amount)}</span>`;
+    return `<span class="${cls}" title="${bill.label}: ${money(bill.amount)}${bill.paid ? " (paid)" : ""}">${day}${detail}</span>`;
+  }).join("");
+  return `<div class="cal-grid${full ? " cal-full" : " cal-compact"}">${heads}${blanks}${days}</div>`;
+}
+
+function whatIfResults(state) {
+  const spent = spentByCategory(state.transactions);
+  const { category, cut } = state.whatIf;
+  const saving = (spent[category] * cut) / 100;
+  const debtMonthsNow = debt.balance / debt.monthlyPayment;
+  const debtMonthsNew = debt.balance / (debt.monthlyPayment + saving);
+  const payoff = new Date(2026, 10, 28);
+  payoff.setDate(payoff.getDate() + Math.round(debtMonthsNew * 30.44));
+  const goal = [...state.goals].sort((a, b) => a.due.localeCompare(b.due))[0];
+  const monthsToGoal = Math.max(Math.ceil((new Date(goal.due) - new Date(household.today)) / (30 * 86400000)), 1);
+  const goalMonthsNew = (goal.target - goal.saved) / ((goal.target - goal.saved) / monthsToGoal + saving);
+  return {
+    saving,
+    debtSooner: Math.max(debtMonthsNow - debtMonthsNew, 0),
+    payoffLabel: payoff.toLocaleDateString("en-GB", { month: "short", year: "numeric" }),
+    goal,
+    goalSooner: Math.max(monthsToGoal - goalMonthsNew, 0),
+  };
+}
+
 export function renderDashboard(state) {
   const spent = spentByCategory(state.transactions);
   const totals = monthTotals(state.transactions);
@@ -91,7 +131,7 @@ export function renderDashboard(state) {
     .sort((a, b) => b.spent / b.budget - a.spent / a.budget)
     .slice(0, 5);
   const months = [...cashflow, { month: "Nov*", income: Math.round(totals.income), spending: Math.round(totals.spending) }];
-  const upcoming = state.bills.filter((b) => !b.paid).slice(0, 3);
+  const upcoming = state.bills.filter((b) => !b.paid).slice(0, 1);
   const insights = buildInsights(state);
   const recent = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
 
@@ -122,7 +162,8 @@ export function renderDashboard(state) {
   </section>
   <section class="grid-sub">
     <article class="card">
-      <h2>Bills coming up</h2>
+      <h2>Bills calendar — December</h2>
+      ${decemberCalendar(state, false)}
       ${upcoming.map((b) => `<div class="bill-row"><div><strong>${b.label}</strong><span>Due ${formatDate(b.due)}${b.autopay ? " · autopay" : ""}</span></div><strong>${money(b.amount)}</strong></div>`).join("")}
       <a class="card-link" href="#/goals">All bills and goals</a>
     </article>
@@ -130,6 +171,7 @@ export function renderDashboard(state) {
       <h2>Savings goals</h2>
       ${state.goals.map((g) => `<div class="goal-mini"><div class="budget-head"><span>${g.label}</span><span>${money(g.saved)} <em>/ ${money(g.target)}</em></span></div>${progressBar(g.saved, g.target, "#0f4c4c")}</div>`).join("")}
       <p class="networth-line">Net worth <strong>${money(balances.reduce((sum, b) => sum + b.amount, 0))}</strong> · card debt ${money(debt.balance)}, clear by ${formatDate(debt.payoffDate)}</p>
+      <div class="goal-mini"><div class="budget-head"><span>Card payoff</span><span>${Math.round(((debt.startingBalance - debt.balance) / debt.startingBalance) * 100)}% paid</span></div>${progressBar(debt.startingBalance - debt.balance, debt.startingBalance, "#d96f4e")}</div>
       <a class="card-link" href="#/goals">Top up a goal</a>
     </article>
     <article class="card">
@@ -223,6 +265,8 @@ export function renderPlanner(state) {
   const saved = Math.max(totals.left, 0);
   const daysLeft = 2;
   const safePerDay = Math.max((allocated - totals.spending) / daysLeft, 0);
+  const whatIf = whatIfResults(state);
+  const whatIfCat = categoryOf(state.whatIf.category);
 
   return `
   <section class="planner-top">
@@ -238,7 +282,7 @@ export function renderPlanner(state) {
         <li><span class="dot" style="background:#d96f4e"></span>Wants <strong>${money(wants)}</strong> <em>${Math.round((wants / totals.income) * 100)}%</em></li>
         <li><span class="dot" style="background:#3e7d4e"></span>Saved <strong>${money(saved)}</strong> <em>${Math.round((saved / totals.income) * 100)}%</em></li>
       </ul>
-      <p class="form-note">The classic split aims for 50% needs, 30% wants, 20% saved. This household is close on needs and ahead on saving.</p>
+      <p class="form-note">Aim: 50% needs, 30% wants, 20% saved. This household is ahead on saving.</p>
     </article>
     <article class="card planner-summary">
       <h2>November plan</h2>
@@ -248,6 +292,17 @@ export function renderPlanner(state) {
       <div class="summary-row"><span>Spent so far</span><strong>${money(totals.spending)}</strong></div>
       <div class="summary-row"><span>Safe to spend per day</span><strong>${money(safePerDay)}</strong></div>
       <p class="form-note">For the last ${daysLeft} days of November, after every category budget.</p>
+    </article>
+    <article class="card whatif-card">
+      <h2>What-if planner</h2>
+      <div class="whatif-selects">
+        <label>Cut category<select id="whatif-cat">${categories.map((c) => `<option value="${c.id}"${state.whatIf.category === c.id ? " selected" : ""}>${c.label}</option>`).join("")}</select></label>
+        <label>Cut by<select id="whatif-cut">${[10, 25, 50].map((p) => `<option value="${p}"${state.whatIf.cut === p ? " selected" : ""}>${p}%</option>`).join("")}</select></label>
+      </div>
+      <div class="summary-row"><span>Saves each month</span><strong>${money(whatIf.saving)}</strong></div>
+      <div class="summary-row"><span>Card payoff</span><strong>${whatIf.payoffLabel}</strong></div>
+      <div class="summary-row"><span>${whatIf.goal.label}</span><strong>${whatIf.goalSooner.toFixed(1)} mo sooner</strong></div>
+      <p class="form-note">Cutting ${whatIfCat.label} by ${state.whatIf.cut}% clears the card about ${whatIf.debtSooner.toFixed(1)} months sooner.</p>
     </article>
   </section>
   <article class="card">
@@ -300,6 +355,11 @@ export function renderGoals(state) {
       </article>`;
     }).join("")}
   </section>
+  <article class="card calendar-card">
+    <h2>December bills calendar</h2>
+    ${decemberCalendar(state, true)}
+    <p class="form-note">Highlighted days are due dates. Mark a bill paid below and its day turns green.</p>
+  </article>
   <article class="card">
     <h2>Recurring bills</h2>
     <p class="form-note">${money(billsTotal)} still to pay · money left this month is ${money(totals.left)}.</p>
